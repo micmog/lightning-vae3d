@@ -54,7 +54,7 @@ class ResNetBlock(L.LightningModule):
 
 
 class Encoder(L.LightningModule):
-    def __init__(self, layers, latent_dim, n_channels, hidden_dim):
+    def __init__(self, layers, patch_size, latent_dim, n_channels, hidden_dim):
         super().__init__()
         self.latent_dim = latent_dim
         self.conv1 = ConvBlock(n_channels, out_channels=64, kernel_size=7, stride=2, padding=3)
@@ -66,7 +66,7 @@ class Encoder(L.LightningModule):
         self.conv4 = ConvBlock(in_channels=256, out_channels=512, kernel_size=3, stride=2)
         self.res_block4 = self._make_layer(ResNetBlock, 512, layers[3])
         self.avgpool = nn.AdaptiveAvgPool2d((1, 1))
-        self.fc1 = nn.Linear(512 * 4 * 4, hidden_dim)
+        self.fc1 = nn.Linear(512 * int(patch_size/16) * int(patch_size/16), hidden_dim)
         self.fc2 = nn.Linear(hidden_dim, latent_dim)
         self.fc3 = nn.Linear(hidden_dim, latent_dim)
 
@@ -110,12 +110,12 @@ class Encoder(L.LightningModule):
 
 
 class Decoder(L.LightningModule):
-    def __init__(self, layers, latent_dim, n_channels, hidden_dim):
+    def __init__(self, layers, patch_size, latent_dim, n_channels, hidden_dim):
         super().__init__()
         self.fc1 = nn.Linear(latent_dim, hidden_dim)
-        self.fc2 = nn.Linear(hidden_dim, 512 * 4 * 4)
+        self.fc2 = nn.Linear(hidden_dim, 512 * int(patch_size/16) * int(patch_size/16))
         self.relu = nn.ReLU(inplace=True)
-        self.unflatten = nn.Unflatten(dim=1, unflattened_size=(512, 4, 4))
+        self.unflatten = nn.Unflatten(dim=1, unflattened_size=(512, int(patch_size/16), int(patch_size/16)))
         self.conv1 = ConvTransposeBlock(512, out_channels=256, kernel_size=4, stride=2)
         self.res_block1 = self._make_layer(ResNetBlock, 256, layers[0])
         self.conv2 = ConvTransposeBlock(in_channels=256, out_channels=128, kernel_size=4, stride=2)
@@ -168,10 +168,10 @@ class Decoder(L.LightningModule):
 
 
 class ResNet18_2DVAE(L.LightningModule):
-    def __init__(self, latent_dim=128, n_channels=3, hidden_dim=8192):
+    def __init__(self, patch_size, latent_dim=128, n_channels=3, hidden_dim=8192):
         super().__init__()
-        self.encoder = Encoder([2, 2, 2, 2], latent_dim, n_channels, hidden_dim)
-        self.decoder = Decoder([2, 2, 2, 2], latent_dim, n_channels, hidden_dim)
+        self.encoder = Encoder([2, 2, 2, 2], patch_size, latent_dim, n_channels, hidden_dim)
+        self.decoder = Decoder([2, 2, 2, 2], patch_size, latent_dim, n_channels, hidden_dim)
 
     def forward(self, x):
         z, mu, log_sigma = self.encoder(x)
@@ -180,10 +180,10 @@ class ResNet18_2DVAE(L.LightningModule):
 
 
 class ResNet34_2DVAE(L.LightningModule):
-    def __init__(self, latent_dim=128, n_channels=3, hidden_dim=8192):
+    def __init__(self, patch_size, latent_dim=128, n_channels=3, hidden_dim=8192):
         super().__init__()
-        self.encoder = Encoder([3, 4, 6, 3], latent_dim, n_channels, hidden_dim)
-        self.decoder = Decoder([3, 4, 6, 3], latent_dim, n_channels, hidden_dim)
+        self.encoder = Encoder([3, 4, 6, 3], patch_size, latent_dim, n_channels, hidden_dim)
+        self.decoder = Decoder([3, 4, 6, 3], patch_size, latent_dim, n_channels, hidden_dim)
 
     def forward(self, x):
         z, mu, log_sigma = self.encoder(x)
