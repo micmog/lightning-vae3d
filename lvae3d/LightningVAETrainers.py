@@ -50,7 +50,18 @@ class VAETrainerAlpha(L.LightningModule):
         loss2 = self.loss_func2(x, x_hat)
         loss = self.metadata.metadata_dict['alpha'] * loss1 + (1 - self.metadata.metadata_dict['alpha']) * loss2
         self.train_loss += [loss.item()]
-        self.log_dict({'train_loss1': loss1, 'train_loss2': loss2, 'train_loss': loss}, on_epoch=True, on_step=False)
+        if self.metadata.metadata_dict['parallel'] is True:
+            self.log_dict({'train_loss1': loss1,
+                           'train_loss2': loss2,
+                           'train_loss': loss,
+                           },
+                           on_epoch=True, on_step=False, sync_dist=True)
+        else:
+            self.log_dict({'train_loss1': loss1,
+                           'train_loss2': loss2,
+                           'train_loss': loss,
+                           },
+                           on_epoch=True, on_step=False)
         return loss
 
     def on_train_epoch_end(self):
@@ -64,7 +75,18 @@ class VAETrainerAlpha(L.LightningModule):
         loss2 = self.loss_func2(x, x_hat)
         loss = self.metadata.metadata_dict['alpha'] * loss1 + (1 - self.metadata.metadata_dict['alpha']) * loss2
         self.val_loss += [loss.item()]
-        self.log_dict({'val_loss1': loss1, 'val_loss2': loss2, 'val_loss': loss}, on_epoch=True, on_step=False)
+        if self.metadata.metadata_dict['parallel'] is True:
+            self.log_dict({'val_loss1': loss1,
+                           'val_loss2': loss2,
+                           'val_loss': loss,
+                           },
+                           on_epoch=True, on_step=False, sync_dist=True)
+        else:
+            self.log_dict({'val_loss1': loss1,
+                           'val_loss2': loss2,
+                           'val_loss': loss,
+                           },
+                           on_epoch=True, on_step=False)
 
     def on_validation_epoch_end(self):
         self.metadata.metadata_dict['val_loss'] += [fmean(self.val_loss)]
