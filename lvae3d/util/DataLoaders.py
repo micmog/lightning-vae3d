@@ -1,6 +1,7 @@
 import glob
 import os
 
+import numpy as np
 import torch
 from torch.utils.data import Dataset, DataLoader
 import lightning as L
@@ -10,9 +11,12 @@ class Dataset3D(Dataset):
     """Dataset of 3D volume elements. Requires volume elements to be stored as PyTorch tensor (.pt) files.
     """
 
-    def __init__(self, root_dir):
+    def __init__(self, root_dir, n_images=None):
         self.root_dir = root_dir
-        self.filenames = sorted(glob.glob(f'{self.root_dir}*.pt'))
+        if n_images:
+            self.filenames = sorted(glob.glob(os.path.join(self.root_dir, '*.pt')))[:n_images]
+        else:
+            self.filenames = sorted(glob.glob(os.path.join(self.root_dir, '*.pt')))
 
     def __len__(self):
         return len(self.filenames)
